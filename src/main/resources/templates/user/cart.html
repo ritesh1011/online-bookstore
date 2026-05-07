@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('My Cart')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="page-wrapper">
+  <div class="container" style="padding-top:36px;padding-bottom:48px;">
+    <h1 style="font-size:2rem;margin-bottom:24px;">🛒 My Cart</h1>
+
+    <div th:if="${error}"   class="alert alert-danger"   th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success"  th:text="${success}"></div>
+
+    <!-- Empty Cart -->
+    <div th:if="${cartItems.isEmpty()}" style="text-align:center;padding:80px 0;">
+      <div style="font-size:5rem;margin-bottom:16px;">🛒</div>
+      <h2>Your cart is empty</h2>
+      <p style="color:var(--text-lt);margin-bottom:24px;">Browse our collection and add some books!</p>
+      <a href="/books" class="btn btn-primary btn-lg">Browse Books</a>
+    </div>
+
+    <!-- Cart Content -->
+    <div th:if="${!cartItems.isEmpty()}" style="display:grid;grid-template-columns:1fr 340px;gap:28px;align-items:start;">
+
+      <!-- Items -->
+      <div class="card">
+        <div class="card-header">
+          <span style="font-weight:700;font-size:1rem;">
+            Items (<span th:text="${cartItems.size()}">0</span>)
+          </span>
+        </div>
+        <div style="padding:0;">
+          <div th:each="item,iter : ${cartItems}"
+               style="display:flex;gap:16px;padding:20px 24px;border-bottom:1px solid var(--border);"
+               th:style="${iter.last} ? 'display:flex;gap:16px;padding:20px 24px;' : 'display:flex;gap:16px;padding:20px 24px;border-bottom:1px solid var(--border);'">
+            <a th:href="@{/books/{id}(id=${item.bookId})}">
+              <img th:if="${item.coverImageUrl != null}"
+                   th:src="${item.coverImageUrl}"
+                   class="cart-cover"
+                   th:alt="${item.bookTitle}"
+                   onerror="this.style.display='none'"/>
+              <div th:if="${item.coverImageUrl == null}"
+                   style="width:56px;height:76px;background:var(--warm);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;">📚</div>
+            </a>
+            <div style="flex:1;">
+              <a th:href="@{/books/{id}(id=${item.bookId})}"
+                 style="font-family:'Playfair Display',serif;font-weight:700;font-size:1rem;color:var(--brown-dk);"
+                 th:text="${item.bookTitle}">Title</a>
+              <div style="font-size:.83rem;color:var(--text-lt);margin-bottom:10px;" th:text="${item.bookAuthor}">Author</div>
+              <div style="font-weight:700;color:var(--brown);" th:text="'₹' + ${item.unitPrice}">₹299</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:10px;">
+              <!-- Quantity Update -->
+              <form action="/cart/update" method="post" style="display:flex;align-items:center;gap:8px;">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <input type="hidden" name="bookId" th:value="${item.bookId}"/>
+                <div class="qty-control">
+                  <button type="button" class="qty-btn"
+                          th:onclick="'adjustCartQty(' + ${item.bookId} + ', -1)'">−</button>
+                  <input type="number"
+                         th:id="'cqty-' + ${item.bookId}"
+                         name="quantity"
+                         th:value="${item.quantity}"
+                         min="1" max="99"
+                         style="width:50px;text-align:center;padding:6px;border:1.5px solid var(--border);border-radius:var(--radius);"/>
+                  <button type="button" class="qty-btn"
+                          th:onclick="'adjustCartQty(' + ${item.bookId} + ', 1)'">+</button>
+                </div>
+                <button type="submit" class="btn btn-outline btn-sm">Update</button>
+              </form>
+              <div style="font-weight:700;font-size:1.05rem;" th:text="'₹' + ${item.subtotal}">₹598</div>
+              <!-- Remove -->
+              <form action="/cart/remove" method="post">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <input type="hidden" name="bookId" th:value="${item.bookId}"/>
+                <button type="submit" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:.83rem;">🗑 Remove</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Order Summary -->
+      <div class="card" style="position:sticky;top:80px;">
+        <div class="card-header">
+          <span style="font-weight:700;">Order Summary</span>
+        </div>
+        <div class="card-body">
+          <div th:each="item : ${cartItems}"
+               style="display:flex;justify-content:space-between;font-size:.88rem;margin-bottom:8px;">
+            <span th:text="${item.bookTitle}" style="flex:1;margin-right:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Title</span>
+            <span th:text="'₹' + ${item.subtotal}" style="font-weight:600;white-space:nowrap;">₹0</span>
+          </div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;"/>
+          <div style="display:flex;justify-content:space-between;font-size:1.05rem;font-weight:700;margin-bottom:6px;">
+            <span>Subtotal</span>
+            <span th:text="'₹' + ${subtotal}">
+          </div>
+          <div style="display:flex;justify-content:space-between;font-size:.85rem;color:var(--success);margin-bottom:16px;">
+            <span>Shipping</span>
+            <span>FREE</span>
+          </div>
+          <a href="/orders/checkout" class="btn btn-primary btn-lg btn-block">
+            Proceed to Checkout →
+          </a>
+          <a href="/books" class="btn btn-outline btn-block mt-2">Continue Shopping</a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script th:src="@{/js/main.js}"></script>
+<script>
+function adjustCartQty(bookId, delta) {
+  const input = document.getElementById('cqty-' + bookId);
+  if (!input) return;
+  let v = parseInt(input.value) + delta;
+  if (v < 1) v = 1;
+  if (v > 99) v = 99;
+  input.value = v;
+}
+</script>
+</body>
+</html>

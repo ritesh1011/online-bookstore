@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head(${book.title})}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="page-wrapper">
+  <div class="container" style="padding-top:36px;padding-bottom:48px;">
+
+    <!-- Breadcrumb -->
+    <nav style="font-size:.85rem;color:var(--text-lt);margin-bottom:24px;">
+      <a href="/">Home</a> / <a href="/books">Books</a> /
+      <a th:href="@{/books(catId=${book.categoryId})}" th:text="${book.categoryName}">Category</a> /
+      <span th:text="${book.title}">Title</span>
+    </nav>
+
+    <!-- Flash -->
+    <div th:if="${error}"   class="alert alert-danger"   th:text="${error}"></div>
+    <div th:if="${success}" class="alert alert-success"  th:text="${success}"></div>
+
+    <!-- Main Detail -->
+    <div class="book-detail-grid">
+      <div>
+        <img th:if="${book.coverImageUrl != null}"
+             th:src="${book.coverImageUrl}"
+             th:alt="${book.title}"
+             class="book-detail-cover"
+             onerror="this.src='';this.style.display='none'"/>
+        <div th:if="${book.coverImageUrl == null}"
+             style="width:100%;aspect-ratio:2/3;background:var(--warm);border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;font-size:5rem;">📚</div>
+      </div>
+
+      <div>
+        <div class="book-category-tag" th:text="${book.categoryName}">Fiction</div>
+        <h1 style="font-size:2.2rem;margin:10px 0 6px;" th:text="${book.title}">Book Title</h1>
+        <p style="font-size:1.05rem;color:var(--text-mid);margin-bottom:16px;">
+          by <strong th:text="${book.author}">Author</strong>
+        </p>
+
+        <!-- Rating -->
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:20px;">
+          <span class="stars">★★★★☆</span>
+          <span style="font-size:.85rem;color:var(--text-lt);" th:text="${book.rating} + ' / 5.0'">4.2/5.0</span>
+        </div>
+
+        <!-- Price -->
+        <div style="display:flex;align-items:baseline;gap:14px;margin-bottom:24px;">
+          <span class="price-big" th:text="'₹' + ${book.discountedPrice}">₹299</span>
+          <span th:if="${book.discountPct != null and book.discountPct > 0}"
+                class="price-original" style="font-size:1.1rem;"
+                th:text="'₹' + ${book.price}">₹350</span>
+          <span th:if="${book.discountPct != null and book.discountPct > 0}"
+                class="badge-discount" style="font-size:.85rem;padding:4px 10px;"
+                th:text="${book.discountPct} + '% OFF'">10% OFF</span>
+        </div>
+
+        <!-- Stock Status -->
+        <div style="margin-bottom:24px;">
+          <span th:if="${book.stockQuantity > 0}"
+                style="color:var(--success);font-weight:600;">✅ In Stock
+            (<span th:text="${book.stockQuantity}">10</span> available)
+          </span>
+          <span th:if="${book.stockQuantity == 0}"
+                style="color:var(--danger);font-weight:600;">❌ Out of Stock</span>
+        </div>
+
+        <!-- Add to Cart -->
+        <div sec:authorize="isAuthenticated()">
+          <form th:if="${book.stockQuantity > 0}"
+                action="/cart/add" method="post"
+                style="display:flex;gap:12px;align-items:center;margin-bottom:16px;">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <input type="hidden" name="bookId" th:value="${book.id}"/>
+            <div class="qty-control">
+              <button type="button" class="qty-btn" onclick="adjustQty('detail','-1')">−</button>
+              <input type="number" id="qty-detail" name="quantity" value="1" min="1" th:max="${book.stockQuantity}" style="width:60px;text-align:center;padding:8px;border:1.5px solid var(--border);border-radius:var(--radius);"/>
+              <button type="button" class="qty-btn" onclick="adjustQty('detail','+1')">+</button>
+            </div>
+            <button type="submit" class="btn btn-primary btn-lg">🛒 Add to Cart</button>
+          </form>
+          <button th:if="${book.stockQuantity == 0}" class="btn btn-outline btn-lg" disabled>Out of Stock</button>
+        </div>
+        <div sec:authorize="!isAuthenticated()">
+          <a href="/auth/login" class="btn btn-primary btn-lg">Login to Buy</a>
+        </div>
+
+        <!-- Book Metadata -->
+        <div style="margin-top:28px;">
+          <h3 style="font-size:1.1rem;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border);">Book Details</h3>
+          <table class="book-meta-table">
+            <tr th:if="${book.isbn}"><td>ISBN</td><td th:text="${book.isbn}">-</td></tr>
+            <tr><td>Category</td><td th:text="${book.categoryName}">-</td></tr>
+            <tr th:if="${book.publisher}"><td>Publisher</td><td th:text="${book.publisher}">-</td></tr>
+            <tr th:if="${book.publishYear}"><td>Published</td><td th:text="${book.publishYear}">-</td></tr>
+            <tr th:if="${book.pages}"><td>Pages</td><td th:text="${book.pages}">-</td></tr>
+            <tr><td>Language</td><td th:text="${book.language ?: 'English'}">English</td></tr>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Description -->
+    <div th:if="${book.description}" style="margin-top:40px;background:var(--white);border-radius:var(--radius-lg);border:1px solid var(--border);padding:28px;">
+      <h3 style="margin-bottom:14px;">About This Book</h3>
+      <p style="line-height:1.8;color:var(--text-mid);" th:text="${book.description}">Description</p>
+    </div>
+
+    <!-- Related Books -->
+    <div th:if="${!relatedBooks.isEmpty()}" style="margin-top:48px;">
+      <h2 class="section-title" style="margin-bottom:24px;">You Might Also Like</h2>
+      <div class="books-grid">
+        <a th:each="rb : ${relatedBooks}"
+           th:href="@{/books/{id}(id=${rb.id})}"
+           class="book-card">
+          <img th:if="${rb.coverImageUrl != null}"
+               th:src="${rb.coverImageUrl}"
+               th:alt="${rb.title}"
+               class="book-cover"
+               onerror="this.style.display='none'"/>
+          <div th:if="${rb.coverImageUrl == null}" class="book-cover-placeholder">📚</div>
+          <div class="book-info">
+            <div class="book-title" th:text="${rb.title}">Title</div>
+            <div class="book-author" th:text="${rb.author}">Author</div>
+            <div class="price-current" th:text="'₹' + ${rb.discountedPrice}">₹299</div>
+          </div>
+        </a>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script th:src="@{/js/main.js}"></script>
+<script>
+function adjustQty(id, delta) {
+  const input = document.getElementById('qty-' + id);
+  if (!input) return;
+  let v = parseInt(input.value) + parseInt(delta);
+  const max = parseInt(input.max) || 99;
+  if (v < 1) v = 1;
+  if (v > max) v = max;
+  input.value = v;
+}
+</script>
+</body>
+</html>

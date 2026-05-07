@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Book Form')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <ul class="sidebar-menu">
+      <li><a href="/admin"><span class="icon">📊</span> Dashboard</a></li>
+      <li><a href="/admin/books" class="active"><span class="icon">📚</span> Books</a></li>
+      <li><a href="/admin/categories"><span class="icon">🗂️</span> Categories</a></li>
+      <li><a href="/admin/orders"><span class="icon">📦</span> Orders</a></li>
+      <li><a href="/admin/users"><span class="icon">👥</span> Users</a></li>
+      <li><a href="/"><span class="icon">🏠</span> View Store</a></li>
+    </ul>
+  </aside>
+
+  <main class="admin-content">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid var(--border);">
+      <a href="/admin/books" class="btn btn-outline btn-sm">← Back</a>
+      <h1 style="font-size:1.65rem;margin:0;"
+          th:text="${book.id != null} ? '✏️ Edit Book' : '➕ Add New Book'">Book Form</h1>
+    </div>
+
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <div class="card">
+      <div class="card-body">
+        <form th:action="${book.id != null} ? @{/admin/books/edit/{id}(id=${book.id})} : @{/admin/books/add}"
+              method="post" onsubmit="return validateBookForm(this)">
+          <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+            <div class="form-group">
+              <label class="form-label">Book Title *</label>
+              <input type="text" name="title" class="form-control"
+                     placeholder="Enter book title" required
+                     th:value="${book.title}"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Author *</label>
+              <input type="text" name="author" class="form-control"
+                     placeholder="Author name" required
+                     th:value="${book.author}"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Category *</label>
+              <select name="categoryId" class="form-control" required>
+                <option value="">-- Select Category --</option>
+                <option th:each="cat : ${categories}"
+                        th:value="${cat.id}"
+                        th:text="${cat.name}"
+                        th:selected="${book.categoryId != null and book.categoryId == cat.id}">Cat</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">ISBN</label>
+              <input type="text" name="isbn" class="form-control"
+                     placeholder="e.g. 9780743273565"
+                     pattern="[0-9]{10,13}"
+                     title="Enter 10 or 13 digit ISBN"
+                     th:value="${book.isbn}"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Price (₹) *</label>
+              <input type="number" name="price" class="form-control"
+                     placeholder="e.g. 399.00" required min="1" step="0.01"
+                     th:value="${book.price}"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Discount (%)</label>
+              <input type="number" name="discountPct" class="form-control"
+                     placeholder="e.g. 10" min="0" max="90" step="0.01"
+                     th:value="${book.discountPct ?: 0}"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Stock Quantity *</label>
+              <input type="number" name="stockQuantity" class="form-control"
+                     placeholder="e.g. 50" required min="0"
+                     th:value="${book.stockQuantity ?: 0}"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Publisher</label>
+              <input type="text" name="publisher" class="form-control"
+                     placeholder="Publisher name"
+                     th:value="${book.publisher}"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Publish Year</label>
+              <input type="number" name="publishYear" class="form-control"
+                     placeholder="e.g. 2023" min="1800" max="2030"
+                     th:value="${book.publishYear}"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Pages</label>
+              <input type="number" name="pages" class="form-control"
+                     placeholder="Number of pages" min="1"
+                     th:value="${book.pages}"/>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Language</label>
+              <select name="language" class="form-control">
+                <option value="English"  th:selected="${book.language == 'English' or book.language == null}">English</option>
+                <option value="Hindi"    th:selected="${book.language == 'Hindi'}">Hindi</option>
+                <option value="Marathi"  th:selected="${book.language == 'Marathi'}">Marathi</option>
+                <option value="Bengali"  th:selected="${book.language == 'Bengali'}">Bengali</option>
+                <option value="Tamil"    th:selected="${book.language == 'Tamil'}">Tamil</option>
+                <option value="Telugu"   th:selected="${book.language == 'Telugu'}">Telugu</option>
+                <option value="Gujarati" th:selected="${book.language == 'Gujarati'}">Gujarati</option>
+                <option value="Other"    th:selected="${book.language == 'Other'}">Other</option>
+              </select>
+            </div>
+
+            <div class="form-group" th:if="${book.id != null}">
+              <label class="form-label">Active Status</label>
+              <select name="active" class="form-control">
+                <option value="true"  th:selected="${book.isActive()}">Active</option>
+                <option value="false" th:selected="${!book.isActive()}">Inactive</option>
+              </select>
+            </div>
+
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Cover Image URL</label>
+            <input type="url" name="coverImageUrl" id="coverUrl" class="form-control"
+                   placeholder="https://example.com/book-cover.jpg"
+                   th:value="${book.coverImageUrl}"
+                   oninput="previewCover()"/>
+            <div id="coverPreview" style="margin-top:10px;display:none;">
+              <img id="coverImg" style="height:120px;border-radius:6px;box-shadow:var(--shadow);" alt="Cover preview"/>
+              <div style="font-size:.75rem;color:var(--text-lt);margin-top:4px;">Cover preview</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea name="description" class="form-control" rows="4"
+                      placeholder="Brief description of the book…"
+                      th:text="${book.description}"></textarea>
+          </div>
+
+          <div style="display:flex;gap:12px;margin-top:8px;">
+            <button type="submit" class="btn btn-primary btn-lg">
+              <span th:text="${book.id != null} ? '💾 Update Book' : '➕ Add Book'">Save</span>
+            </button>
+            <a href="/admin/books" class="btn btn-outline btn-lg">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+<script>
+function validateBookForm(form) {
+  const title = form.title.value.trim();
+  const author = form.author.value.trim();
+  const price = parseFloat(form.price.value);
+  const stock = parseInt(form.stockQuantity.value);
+  const catId = form.categoryId.value;
+
+  if (!title)       { showError('Book title is required.'); return false; }
+  if (!author)      { showError('Author name is required.'); return false; }
+  if (!catId)       { showError('Please select a category.'); return false; }
+  if (isNaN(price) || price <= 0) { showError('Enter a valid price greater than 0.'); return false; }
+  if (isNaN(stock) || stock < 0)  { showError('Stock quantity cannot be negative.'); return false; }
+  return true;
+}
+
+function previewCover() {
+  const url = document.getElementById('coverUrl').value.trim();
+  const preview = document.getElementById('coverPreview');
+  const img = document.getElementById('coverImg');
+  if (url) {
+    img.src = url;
+    img.onerror = () => { preview.style.display = 'none'; };
+    img.onload  = () => { preview.style.display = 'block'; };
+  } else {
+    preview.style.display = 'none';
+  }
+}
+
+// Run preview on page load if editing
+window.addEventListener('DOMContentLoaded', previewCover);
+</script>
+</body>
+</html>

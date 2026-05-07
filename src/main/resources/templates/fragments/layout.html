@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title th:text="${title} + ' | PageTurner Bookstore'">PageTurner Bookstore</title>
+  <link rel="stylesheet" th:href="@{/css/style.css}"/>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>"/>
+</head>
+
+<!-- ═══ NAVBAR ═══ -->
+<nav th:fragment="navbar" class="navbar">
+  <div class="container">
+    <a href="/" class="navbar-brand">
+      <span class="icon">📚</span> PageTurner
+    </a>
+    <form class="navbar-search" action="/books" method="get">
+      <input type="search" name="q" placeholder="Search books, authors…" th:value="${param.q}"/>
+      <button type="submit">🔍</button>
+    </form>
+    <ul class="navbar-nav">
+      <li><a href="/books">Books</a></li>
+      <li sec:authorize="isAuthenticated()">
+        <a href="/cart">
+          🛒 Cart
+          <span class="cart-badge" th:if="${cartCount != null and cartCount > 0}" th:text="${cartCount}"></span>
+        </a>
+      </li>
+      <li sec:authorize="isAuthenticated()" class="dropdown">
+        <a href="#" sec:authentication="name">Account ▾</a>
+        <div class="dropdown-menu">
+          <a href="/profile">👤 My Profile</a>
+          <a href="/orders/my">📦 My Orders</a>
+          <div class="dropdown-divider" sec:authorize="hasRole('ADMIN')"></div>
+          <a href="/admin" sec:authorize="hasRole('ADMIN')">⚙️ Admin Panel</a>
+          <div class="dropdown-divider"></div>
+          <form action="/auth/logout" method="post">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <button type="submit">🚪 Logout</button>
+          </form>
+        </div>
+      </li>
+      <li sec:authorize="!isAuthenticated()">
+        <a href="/auth/login">Login</a>
+      </li>
+      <li sec:authorize="!isAuthenticated()">
+        <a href="/auth/register" class="btn btn-gold btn-sm">Register</a>
+      </li>
+    </ul>
+  </div>
+</nav>
+
+<!-- ═══ FOOTER ═══ -->
+<footer th:fragment="footer">
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <div class="footer-brand">📚 PageTurner</div>
+        <p class="footer-desc">Your favourite online bookstore. Thousands of titles, delivered to your doorstep.</p>
+      </div>
+      <div class="footer-col">
+        <h4>Quick Links</h4>
+        <a href="/">Home</a>
+        <a href="/books">All Books</a>
+        <a href="/orders/my" sec:authorize="isAuthenticated()">My Orders</a>
+        <a href="/auth/login" sec:authorize="!isAuthenticated()">Login</a>
+      </div>
+      <div class="footer-col">
+        <h4>Contact</h4>
+        <a href="#">📧 support@pageturner.in</a>
+        <a href="#">📞 +91 98765 43210</a>
+        <a href="#">📍 Pune, Maharashtra</a>
+      </div>
+    </div>
+    <div class="footer-bottom">© 2025 PageTurner Bookstore. Built with Spring Boot &amp; ❤️</div>
+  </div>
+</footer>
+</html>

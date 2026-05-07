@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Categories')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <ul class="sidebar-menu">
+      <li><a href="/admin"><span class="icon">📊</span> Dashboard</a></li>
+      <li><a href="/admin/books"><span class="icon">📚</span> Books</a></li>
+      <li><a href="/admin/categories" class="active"><span class="icon">🗂️</span> Categories</a></li>
+      <li><a href="/admin/orders"><span class="icon">📦</span> Orders</a></li>
+      <li><a href="/admin/users"><span class="icon">👥</span> Users</a></li>
+      <li><a href="/"><span class="icon">🏠</span> View Store</a></li>
+    </ul>
+  </aside>
+
+  <main class="admin-content">
+    <h1 class="admin-page-title">🗂️ Manage Categories</h1>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}"   class="alert alert-danger"  th:text="${error}"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 1.6fr;gap:24px;align-items:start;">
+
+      <!-- Add Category Form -->
+      <div class="card">
+        <div class="card-header"><span style="font-weight:700;">➕ Add New Category</span></div>
+        <div class="card-body">
+          <form action="/admin/categories/add" method="post" onsubmit="return validateCatForm(this)">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+            <div class="form-group">
+              <label class="form-label">Category Name *</label>
+              <input type="text" name="name" class="form-control"
+                     placeholder="e.g. Science Fiction" required maxlength="100"/>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description</label>
+              <textarea name="description" class="form-control" rows="3"
+                        placeholder="Brief description of this category…"></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Image URL</label>
+              <input type="url" name="imageUrl" class="form-control"
+                     placeholder="https://example.com/image.jpg"/>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Add Category</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Categories Table -->
+      <div class="card">
+        <div class="card-header">
+          <span style="font-weight:700;">All Categories (<span th:text="${categories.size()}">0</span>)</span>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Name</th>
+                <th>Description</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:if="${categories.isEmpty()}">
+                <td colspan="5" style="text-align:center;padding:32px;color:var(--text-lt);">No categories yet.</td>
+              </tr>
+              <tr th:each="cat,iter : ${categories}">
+                <td style="color:var(--text-lt);" th:text="${iter.index + 1}">1</td>
+                <td style="font-weight:700;" th:text="${cat.name}">Name</td>
+                <td style="font-size:.83rem;color:var(--text-mid);">
+                  <span th:if="${cat.description}" th:text="${#strings.abbreviate(cat.description,60)}">Desc</span>
+                  <span th:if="${!cat.description}" style="color:var(--text-lt);">—</span>
+                </td>
+                <td>
+                  <span th:if="${cat.isActive()}"  style="color:var(--success);font-weight:600;font-size:.8rem;">● Active</span>
+                  <span th:if="${!cat.isActive()}" style="color:var(--danger);font-weight:600;font-size:.8rem;">● Inactive</span>
+                </td>
+                <td>
+                  <form th:action="@{/admin/categories/toggle/{id}(id=${cat.id})}" method="post" style="display:inline;">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button type="submit"
+                            class="btn btn-sm"
+                            th:class="${cat.isActive()} ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-success'"
+                            th:text="${cat.isActive()} ? '🚫 Disable' : '✅ Enable'"
+                            th:data-confirm="${cat.isActive()} ? 'Disable this category?' : 'Enable this category?'">Toggle</button>
+                  </form>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+<script>
+function validateCatForm(form) {
+  const name = form.name.value.trim();
+  if (!name || name.length < 2) {
+    showError('Category name must be at least 2 characters.');
+    return false;
+  }
+  return true;
+}
+</script>
+</body>
+</html>

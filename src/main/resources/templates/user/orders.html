@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('My Orders')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="page-wrapper">
+  <div class="container" style="padding-top:36px;padding-bottom:48px;">
+    <h1 style="font-size:2rem;margin-bottom:6px;">📦 My Orders</h1>
+    <p style="color:var(--text-lt);margin-bottom:28px;">Track and manage your orders</p>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <div th:if="${orders.isEmpty()}" style="text-align:center;padding:80px 0;">
+      <div style="font-size:4rem;margin-bottom:16px;">📭</div>
+      <h2>No orders yet</h2>
+      <p style="color:var(--text-lt);margin-bottom:24px;">Start shopping to see your orders here!</p>
+      <a href="/books" class="btn btn-primary btn-lg">Browse Books</a>
+    </div>
+
+    <div th:if="${!orders.isEmpty()}" class="card">
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Date</th>
+              <th>Items</th>
+              <th>Total</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="order : ${orders}">
+              <td>
+                <span style="font-weight:700;color:var(--brown);" th:text="${order.orderNumber}">ORD-001</span>
+              </td>
+              <td style="white-space:nowrap;">
+                <span th:text="${#temporals.format(order.orderedAt,'dd MMM yyyy')}">01 Jan 2025</span>
+              </td>
+              <td>
+                <span th:if="${order.items != null}" th:text="${order.items.size()} + ' item(s)'">2 items</span>
+                <span th:if="${order.items == null}">—</span>
+              </td>
+              <td style="font-weight:700;" th:text="'₹' + ${order.finalAmount}">₹0</td>
+              <td>
+                <span th:text="${order.paymentMethod}">COD</span>
+              </td>
+              <td>
+                <span class="status" th:classappend="'status-' + ${order.status}"
+                      th:text="${order.status}">PENDING</span>
+              </td>
+              <td>
+                <a th:href="@{/orders/{id}(id=${order.id})}" class="btn btn-outline btn-sm">View</a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

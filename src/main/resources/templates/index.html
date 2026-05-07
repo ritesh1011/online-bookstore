@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Home')}"></head>
+<body>
+
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container hero-content">
+    <h1>Discover Your Next<br/><span>Great Read</span></h1>
+    <p>Thousands of books across every genre — fiction, science, technology, history and more. Order online, delivered to your door.</p>
+    <form class="hero-search" action="/books" method="get">
+      <input type="search" name="q" placeholder="Search by title, author, or ISBN…"/>
+      <button type="submit">Search Books</button>
+    </form>
+  </div>
+</section>
+
+<div class="page-wrapper">
+  <!-- FLASH MESSAGES -->
+  <div class="container">
+    <div th:if="${param.logout}" class="alert alert-success mt-2" data-dismiss>✅ You have been logged out.</div>
+  </div>
+
+  <!-- CATEGORIES -->
+  <section class="section">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">📖 Browse by Category</h2>
+          <p class="section-subtitle">Explore books across all genres</p>
+        </div>
+      </div>
+      <div class="category-grid">
+        <a th:each="cat : ${categories}"
+           th:href="@{/books(catId=${cat.id})}"
+           class="cat-card">
+          <span class="cat-icon">📗</span>
+          <span class="cat-name" th:text="${cat.name}">Category</span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURED BOOKS -->
+  <section class="section" style="background: var(--warm); margin: 0;">
+    <div class="container">
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">⭐ Featured Books</h2>
+          <p class="section-subtitle">Top-rated picks from our collection</p>
+        </div>
+        <a href="/books" class="btn btn-outline">View All →</a>
+      </div>
+      <div class="books-grid">
+        <a th:each="book : ${featuredBooks}"
+           th:href="@{/books/{id}(id=${book.id})}"
+           class="book-card">
+          <img th:if="${book.coverImageUrl != null}"
+               th:src="${book.coverImageUrl}"
+               th:alt="${book.title}"
+               class="book-cover"
+               onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+          <div th:if="${book.coverImageUrl == null}" class="book-cover-placeholder">📚</div>
+          <div class="book-cover-placeholder" style="display:none">📚</div>
+          <div class="book-info">
+            <div class="book-category-tag" th:text="${book.categoryName}">Fiction</div>
+            <div class="book-title"  th:text="${book.title}">Title</div>
+            <div class="book-author" th:text="${book.author}">Author</div>
+            <div class="book-price-row">
+              <span class="price-current" th:text="'₹' + ${book.discountedPrice}">₹299</span>
+              <span th:if="${book.discountPct != null and book.discountPct > 0}"
+                    class="price-original"
+                    th:text="'₹' + ${book.price}">₹350</span>
+              <span th:if="${book.discountPct != null and book.discountPct > 0}"
+                    class="badge-discount"
+                    th:text="${book.discountPct} + '% OFF'">10% OFF</span>
+            </div>
+            <div th:if="${book.stockQuantity == 0}" class="badge-oos">Out of Stock</div>
+          </div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY US -->
+  <section class="section">
+    <div class="container text-center">
+      <h2 class="section-title" style="justify-content:center;margin-bottom:32px;">Why Shop With Us?</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:32px;">
+        <div>
+          <div style="font-size:2.5rem;margin-bottom:12px;">🚚</div>
+          <h4>Fast Delivery</h4>
+          <p style="color:var(--text-lt);font-size:.88rem;">Delivered within 3-5 business days across India.</p>
+        </div>
+        <div>
+          <div style="font-size:2.5rem;margin-bottom:12px;">🔒</div>
+          <h4>Secure Payments</h4>
+          <p style="color:var(--text-lt);font-size:.88rem;">Safe online payment with COD option available.</p>
+        </div>
+        <div>
+          <div style="font-size:2.5rem;margin-bottom:12px;">📦</div>
+          <h4>Easy Returns</h4>
+          <p style="color:var(--text-lt);font-size:.88rem;">Hassle-free 7-day return policy on all orders.</p>
+        </div>
+        <div>
+          <div style="font-size:2.5rem;margin-bottom:12px;">💰</div>
+          <h4>Best Prices</h4>
+          <p style="color:var(--text-lt);font-size:.88rem;">Competitive prices and exciting discounts daily.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

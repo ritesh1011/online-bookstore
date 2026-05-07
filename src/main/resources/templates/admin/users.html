@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Manage Users')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <ul class="sidebar-menu">
+      <li><a href="/admin"><span class="icon">📊</span> Dashboard</a></li>
+      <li><a href="/admin/books"><span class="icon">📚</span> Books</a></li>
+      <li><a href="/admin/categories"><span class="icon">🗂️</span> Categories</a></li>
+      <li><a href="/admin/orders"><span class="icon">📦</span> Orders</a></li>
+      <li><a href="/admin/users" class="active"><span class="icon">👥</span> Users</a></li>
+      <li><a href="/"><span class="icon">🏠</span> View Store</a></li>
+    </ul>
+  </aside>
+
+  <main class="admin-content">
+    <h1 class="admin-page-title">👥 Manage Users</h1>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <!-- Search -->
+    <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
+      <input type="text" id="userSearch" class="form-control" style="max-width:300px;"
+             placeholder="Search by name, username, email…" oninput="filterUsers()"/>
+      <select id="roleFilter" class="form-control" style="max-width:160px;" onchange="filterUsers()">
+        <option value="">All Roles</option>
+        <option value="CUSTOMER">Customer</option>
+        <option value="ADMIN">Admin</option>
+      </select>
+      <select id="activeFilter" class="form-control" style="max-width:160px;" onchange="filterUsers()">
+        <option value="">All Status</option>
+        <option value="true">Active</option>
+        <option value="false">Inactive</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <div class="table-wrapper">
+        <table id="usersTable">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Phone</th>
+              <th>Role</th>
+              <th>Joined</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${users.isEmpty()}">
+              <td colspan="9" style="text-align:center;padding:40px;color:var(--text-lt);">No users found.</td>
+            </tr>
+            <tr th:each="user,iter : ${users}"
+                th:data-name="${user.fullName.toLowerCase()}"
+                th:data-username="${user.username.toLowerCase()}"
+                th:data-email="${user.email.toLowerCase()}"
+                th:data-role="${user.role}"
+                th:data-active="${user.active}">
+              <td style="color:var(--text-lt);" th:text="${iter.index + 1}">1</td>
+              <td>
+                <div style="font-weight:700;font-size:.9rem;" th:text="${user.fullName}">Name</div>
+              </td>
+              <td style="font-family:monospace;font-size:.85rem;" th:text="${user.username}">username</td>
+              <td style="font-size:.83rem;" th:text="${user.email}">email@example.com</td>
+              <td style="font-size:.83rem;" th:text="${user.phone ?: '—'}">Phone</td>
+              <td>
+                <span th:if="${user.role == 'ADMIN'}"
+                      style="background:#f3e5f5;color:#7b1fa2;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:10px;">ADMIN</span>
+                <span th:if="${user.role == 'CUSTOMER'}"
+                      style="background:#e3f2fd;color:#1565c0;font-size:.75rem;font-weight:700;padding:3px 9px;border-radius:10px;">CUSTOMER</span>
+              </td>
+              <td style="font-size:.82rem;white-space:nowrap;"
+                  th:text="${#temporals.format(user.createdAt,'dd MMM yyyy')}">Date</td>
+              <td>
+                <span th:if="${user.isActive()}"  style="color:var(--success);font-weight:600;font-size:.8rem;">● Active</span>
+                <span th:if="${!user.isActive()}" style="color:var(--danger);font-weight:600;font-size:.8rem;">● Inactive</span>
+              </td>
+              <td>
+                <form th:if="${user.role != 'ADMIN'}"
+                      th:action="@{/admin/users/toggle/{id}(id=${user.id})}"
+                      method="post" style="display:inline;">
+                  <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                  <button type="submit"
+                          class="btn btn-sm"
+                          th:class="${user.isActive()} ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-success'"
+                          th:text="${user.isActive()} ? '🚫 Disable' : '✅ Enable'"
+                          th:data-confirm="${user.isActive()} ? 'Disable this user account?' : 'Enable this user account?'">Toggle</button>
+                </form>
+                <span th:if="${user.role == 'ADMIN'}" style="font-size:.78rem;color:var(--text-lt);">Protected</span>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+<script>
+function filterUsers() {
+  const q      = document.getElementById('userSearch').value.toLowerCase();
+  const role   = document.getElementById('roleFilter').value;
+  const active = document.getElementById('activeFilter').value;
+  document.querySelectorAll('#usersTable tbody tr[data-name]').forEach(row => {
+    const name     = row.dataset.name     || '';
+    const username = row.dataset.username || '';
+    const email    = row.dataset.email    || '';
+    const rowRole  = row.dataset.role     || '';
+    const rowActive= row.dataset.active   || '';
+    let show = true;
+    if (q && !name.includes(q) && !username.includes(q) && !email.includes(q)) show = false;
+    if (role   && rowRole   !== role)   show = false;
+    if (active && rowActive !== active) show = false;
+    row.style.display = show ? '' : 'none';
+  });
+}
+</script>
+</body>
+</html>

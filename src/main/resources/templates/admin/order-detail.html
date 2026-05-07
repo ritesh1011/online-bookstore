@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Order Detail')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="admin-layout">
+  <aside class="sidebar">
+    <ul class="sidebar-menu">
+      <li><a href="/admin"><span class="icon">📊</span> Dashboard</a></li>
+      <li><a href="/admin/books"><span class="icon">📚</span> Books</a></li>
+      <li><a href="/admin/categories"><span class="icon">🗂️</span> Categories</a></li>
+      <li><a href="/admin/orders" class="active"><span class="icon">📦</span> Orders</a></li>
+      <li><a href="/admin/users"><span class="icon">👥</span> Users</a></li>
+      <li><a href="/"><span class="icon">🏠</span> View Store</a></li>
+    </ul>
+  </aside>
+
+  <main class="admin-content">
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;padding-bottom:16px;border-bottom:2px solid var(--border);">
+      <a href="/admin/orders" class="btn btn-outline btn-sm">← Back</a>
+      <div>
+        <h1 style="font-size:1.6rem;margin:0;" th:text="'Order: ' + ${order.orderNumber}">Order</h1>
+        <p style="color:var(--text-lt);font-size:.85rem;margin:0;"
+           th:text="'Placed on ' + ${#temporals.format(order.orderedAt,'dd MMMM yyyy, hh:mm a')}">Date</p>
+      </div>
+      <span class="status" style="margin-left:auto;font-size:.88rem;"
+            th:classappend="'status-' + ${order.status}"
+            th:text="${order.status}">PENDING</span>
+    </div>
+
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <div style="display:grid;grid-template-columns:1fr 340px;gap:24px;align-items:start;">
+
+      <!-- Left Column -->
+      <div>
+        <!-- Order Items -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header"><span style="font-weight:700;">📦 Items</span></div>
+          <div style="padding:0;">
+            <div th:each="item,iter : ${order.items}"
+                 style="display:flex;gap:16px;padding:16px 24px;"
+                 th:style="${!iter.last} ? 'display:flex;gap:16px;padding:16px 24px;border-bottom:1px solid var(--border)' : 'display:flex;gap:16px;padding:16px 24px;'">
+              <div style="width:48px;height:64px;background:var(--warm);border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;flex-shrink:0;">📚</div>
+              <div style="flex:1;">
+                <div style="font-weight:700;" th:text="${item.bookTitle}">Title</div>
+                <div style="font-size:.82rem;color:var(--text-lt);" th:text="${item.bookAuthor}">Author</div>
+                <div style="font-size:.85rem;margin-top:4px;">
+                  Qty: <strong th:text="${item.quantity}">1</strong>
+                  &nbsp;×&nbsp;₹<strong th:text="${item.unitPrice}">299</strong>
+                </div>
+              </div>
+              <div style="font-weight:700;" th:text="'₹' + ${item.subtotal}">₹299</div>
+            </div>
+          </div>
+          <div style="padding:14px 24px;background:var(--warm);display:flex;justify-content:flex-end;gap:20px;font-size:.9rem;">
+            <span>Discount: <strong th:text="'₹' + ${order.discountAmount}">₹0</strong></span>
+            <span style="font-size:1rem;">Total: <strong style="font-size:1.1rem;" th:text="'₹' + ${order.finalAmount}">₹0</strong></span>
+          </div>
+        </div>
+
+        <!-- Shipping -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header"><span style="font-weight:700;">📍 Shipping Address</span></div>
+          <div class="card-body" style="line-height:1.8;" th:text="${order.shippingAddress}">Address</div>
+        </div>
+
+        <!-- Notes -->
+        <div th:if="${order.notes}" class="card">
+          <div class="card-header"><span style="font-weight:700;">📝 Notes</span></div>
+          <div class="card-body" th:text="${order.notes}">Notes</div>
+        </div>
+      </div>
+
+      <!-- Right Column -->
+      <div>
+        <!-- Update Status -->
+        <div class="card" style="margin-bottom:20px;">
+          <div class="card-header"><span style="font-weight:700;">🔄 Update Status</span></div>
+          <div class="card-body">
+            <form th:action="@{/admin/orders/{id}/status(id=${order.id})}" method="post">
+              <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+              <div class="form-group">
+                <label class="form-label">Order Status</label>
+                <select name="status" class="form-control">
+                  <option value="PENDING"    th:selected="${order.status == 'PENDING'}">⏳ Pending</option>
+                  <option value="CONFIRMED"  th:selected="${order.status == 'CONFIRMED'}">✅ Confirmed</option>
+                  <option value="PROCESSING" th:selected="${order.status == 'PROCESSING'}">⚙️ Processing</option>
+                  <option value="SHIPPED"    th:selected="${order.status == 'SHIPPED'}">🚚 Shipped</option>
+                  <option value="DELIVERED"  th:selected="${order.status == 'DELIVERED'}">📬 Delivered</option>
+                  <option value="CANCELLED"  th:selected="${order.status == 'CANCELLED'}">❌ Cancelled</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">Update Status</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Payment Info -->
+        <div class="card">
+          <div class="card-header"><span style="font-weight:700;">💳 Payment Info</span></div>
+          <div class="card-body" style="font-size:.88rem;">
+            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
+              <span style="color:var(--text-lt);">Customer</span>
+              <span style="font-weight:600;" th:text="${order.customerName}">—</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
+              <span style="color:var(--text-lt);">Method</span>
+              <span style="font-weight:600;" th:text="${order.paymentMethod}">COD</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
+              <span style="color:var(--text-lt);">Payment Status</span>
+              <span style="font-weight:600;"
+                    th:style="${order.paymentStatus == 'PAID'} ? 'color:var(--success)' : 'color:var(--gold)'"
+                    th:text="${order.paymentStatus}">PENDING</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);">
+              <span style="color:var(--text-lt);">Subtotal</span>
+              <span th:text="'₹' + ${order.totalAmount}">₹0</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:6px 0;">
+              <span style="color:var(--text-lt);">Final Total</span>
+              <span style="font-weight:700;font-size:1rem;" th:text="'₹' + ${order.finalAmount}">₹0</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

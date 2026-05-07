@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Admin Dashboard')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="admin-layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <ul class="sidebar-menu">
+      <li><a href="/admin" class="active"><span class="icon">📊</span> Dashboard</a></li>
+      <li><a href="/admin/books"><span class="icon">📚</span> Books</a></li>
+      <li><a href="/admin/categories"><span class="icon">🗂️</span> Categories</a></li>
+      <li><a href="/admin/orders"><span class="icon">📦</span> Orders</a></li>
+      <li><a href="/admin/users"><span class="icon">👥</span> Users</a></li>
+      <li><a href="/"><span class="icon">🏠</span> View Store</a></li>
+    </ul>
+  </aside>
+
+  <!-- Content -->
+  <main class="admin-content">
+    <h1 class="admin-page-title">📊 Dashboard</h1>
+
+    <!-- Flash -->
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-icon">📚</div>
+        <div class="stat-label">Total Books</div>
+        <div class="stat-value" th:text="${totalBooks}">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📦</div>
+        <div class="stat-label">Total Orders</div>
+        <div class="stat-value" th:text="${totalOrders}">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">👥</div>
+        <div class="stat-label">Customers</div>
+        <div class="stat-value" th:text="${totalCustomers}">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-label">Total Revenue</div>
+        <div class="stat-value" th:text="'₹' + ${totalRevenue}">₹0</div>
+      </div>
+    </div>
+
+    <!-- Recent Orders -->
+    <div class="card">
+      <div class="card-header">
+        <span style="font-weight:700;font-size:1rem;">🕐 Recent Orders</span>
+        <a href="/admin/orders" class="btn btn-outline btn-sm">View All</a>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Order #</th>
+              <th>Customer</th>
+              <th>Date</th>
+              <th>Amount</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:if="${recentOrders.isEmpty()}">
+              <td colspan="7" style="text-align:center;padding:32px;color:var(--text-lt);">No orders yet.</td>
+            </tr>
+            <tr th:each="order : ${recentOrders}">
+              <td style="font-weight:700;color:var(--brown);" th:text="${order.orderNumber}">ORD-001</td>
+              <td th:text="${order.customerName}">Customer</td>
+              <td th:text="${#temporals.format(order.orderedAt,'dd MMM yyyy')}">Date</td>
+              <td style="font-weight:700;" th:text="'₹' + ${order.finalAmount}">₹0</td>
+              <td th:text="${order.paymentMethod}">COD</td>
+              <td>
+                <span class="status" th:classappend="'status-' + ${order.status}"
+                      th:text="${order.status}">PENDING</span>
+              </td>
+              <td>
+                <a th:href="@{/admin/orders/{id}(id=${order.id})}" class="btn btn-outline btn-sm">View</a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Quick Links -->
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:24px;">
+      <a href="/admin/books/add" class="card" style="padding:20px;text-align:center;text-decoration:none;transition:transform .2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+        <div style="font-size:2rem;margin-bottom:8px;">➕</div>
+        <div style="font-weight:700;color:var(--brown-dk);">Add New Book</div>
+      </a>
+      <a href="/admin/categories" class="card" style="padding:20px;text-align:center;text-decoration:none;transition:transform .2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+        <div style="font-size:2rem;margin-bottom:8px;">🗂️</div>
+        <div style="font-weight:700;color:var(--brown-dk);">Manage Categories</div>
+      </a>
+      <a href="/admin/orders" class="card" style="padding:20px;text-align:center;text-decoration:none;transition:transform .2s;" onmouseover="this.style.transform='translateY(-3px)'" onmouseout="this.style.transform=''">
+        <div style="font-size:2rem;margin-bottom:8px;">📋</div>
+        <div style="font-weight:700;color:var(--brown-dk);">All Orders</div>
+      </a>
+    </div>
+  </main>
+</div>
+
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>

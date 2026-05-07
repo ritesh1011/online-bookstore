@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:replace="~{fragments/layout :: head('Browse Books')}"></head>
+<body>
+<div th:replace="~{fragments/layout :: navbar}"></div>
+
+<div class="page-wrapper">
+  <div class="container" style="padding-top:36px;">
+
+    <!-- Page Header -->
+    <div style="margin-bottom:28px;">
+      <h1 style="font-size:2rem;margin-bottom:4px;">📚 Browse Books</h1>
+      <p style="color:var(--text-lt);"
+         th:text="${books.size()} + ' book(s) found'">Books</p>
+    </div>
+
+    <!-- Filters Bar -->
+    <form action="/books" method="get" style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px;margin-bottom:32px;display:grid;grid-template-columns:1fr auto auto auto;gap:14px;align-items:end;">
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">Search</label>
+        <input type="text" name="q" class="form-control" placeholder="Title, author, ISBN…" th:value="${q}"/>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">Category</label>
+        <select name="catId" class="form-control">
+          <option value="">All Categories</option>
+          <option th:each="cat : ${categories}"
+                  th:value="${cat.id}"
+                  th:text="${cat.name}"
+                  th:selected="${catId != null and catId == cat.id}">Category</option>
+        </select>
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label class="form-label">Sort By</label>
+        <select name="sort" class="form-control">
+          <option value="newest"     th:selected="${sort == 'newest'}">Newest</option>
+          <option value="price_asc"  th:selected="${sort == 'price_asc'}">Price: Low–High</option>
+          <option value="price_desc" th:selected="${sort == 'price_desc'}">Price: High–Low</option>
+          <option value="title"      th:selected="${sort == 'title'}">Title A–Z</option>
+          <option value="rating"     th:selected="${sort == 'rating'}">Top Rated</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary" style="margin-top:22px;">🔍 Search</button>
+    </form>
+
+    <!-- Books Grid -->
+    <div th:if="${books.isEmpty()}" class="text-center" style="padding:60px 0;">
+      <div style="font-size:4rem;margin-bottom:16px;">📭</div>
+      <h3>No books found</h3>
+      <p style="color:var(--text-lt);">Try adjusting your search or category filter.</p>
+      <a href="/books" class="btn btn-primary mt-2">Clear Filters</a>
+    </div>
+
+    <div th:if="${!books.isEmpty()}" class="books-grid">
+      <a th:each="book : ${books}"
+         th:href="@{/books/{id}(id=${book.id})}"
+         class="book-card">
+        <img th:if="${book.coverImageUrl != null}"
+             th:src="${book.coverImageUrl}"
+             th:alt="${book.title}"
+             class="book-cover"
+             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"/>
+        <div th:if="${book.coverImageUrl == null}" class="book-cover-placeholder">📚</div>
+        <div class="book-cover-placeholder" style="display:none">📚</div>
+        <div class="book-info">
+          <div class="book-category-tag" th:text="${book.categoryName}">Fiction</div>
+          <div class="book-title"  th:text="${book.title}">Title</div>
+          <div class="book-author" th:text="${book.author}">Author</div>
+          <div class="book-price-row">
+            <span class="price-current" th:text="'₹' + ${book.discountedPrice}">₹299</span>
+            <span th:if="${book.discountPct != null and book.discountPct > 0}"
+                  class="price-original"
+                  th:text="'₹' + ${book.price}">₹350</span>
+            <span th:if="${book.discountPct != null and book.discountPct > 0}"
+                  class="badge-discount"
+                  th:text="${book.discountPct} + '% OFF'">OFF</span>
+          </div>
+          <span th:if="${book.stockQuantity == 0}" class="badge-oos">Out of Stock</span>
+          <span th:if="${book.stockQuantity > 0 and book.stockQuantity <= 5}"
+                style="font-size:.72rem;color:var(--gold);font-weight:600;"
+                th:text="'Only ' + ${book.stockQuantity} + ' left!'"></span>
+        </div>
+      </a>
+    </div>
+
+  </div>
+</div>
+
+<div th:replace="~{fragments/layout :: footer}"></div>
+<script th:src="@{/js/main.js}"></script>
+</body>
+</html>
